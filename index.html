@@ -301,7 +301,19 @@
         </div>
       </div>
     </section>
-
+{% if site.posts.size > 0 %}
+<section id="writing">
+  <h2>Writing</h2>
+  <div class="engagements">
+    {% for post in site.posts %}
+    <div class="engagement-row">
+      <strong style="font-family: var(--mono); font-size: 13px; color: var(--muted);">{{ post.date | date: "%Y-%m-%d" }}</strong>
+      <a href="{{ post.url }}" style="color: var(--fg); text-decoration: none;">{{ post.title }}</a>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
     <section class="contact">
       <h2>Contact</h2>
       <p>
@@ -312,9 +324,9 @@
   </main>
 </div>
 <footer>
-    <span>© 2024–2026 EDGEQUEST TECHNOLOGY LLC</span>
-    <span>Image: NASA/ESA.</span>
+    <span>© 2024–2027 • EDGEQUEST TECHNOLOGY LLC • Image: NASA/ESA
     <a href="https://github.com/edgequest-tech" target="_blank" rel="noopener">GitHub</a>
+    </span>
   </footer>
 </div>
 </body>
