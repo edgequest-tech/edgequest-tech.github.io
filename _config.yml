@@ -1,0 +1,12 @@
+title: EdgeQuest
+url: https://edgequest.tech
+permalink: /blog/:title/
+markdown: kramdown
+kramdown:
+  input: GFM
+defaults:
+  - scope:
+      path: ""
+      type: "posts"
+    values:
+      layout: "post"
