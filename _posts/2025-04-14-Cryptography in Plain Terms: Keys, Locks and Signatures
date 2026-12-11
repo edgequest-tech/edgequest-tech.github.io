@@ -1,0 +1,91 @@
+# Cryptography in Plain Terms: Keys, Locks and Signatures
+
+Apr 14, 2025 · @EdgeQuest
+
+Every time you log into your bank, send a message, or install a software update, cryptography is doing three jobs in the background: keeping data private, proving who sent it, and proving nobody changed it along the way.
+
+You don't need the math to understand how it works. A handful of ideas cover most of it: two kinds of encryption, a pair of keys that behave differently, digital signatures, and a way to measure how strong it all is. This post walks through each one.
+
+## Symmetric encryption: one key for both sides
+
+Symmetric encryption uses a single secret key. The same key locks the data (encryption) and unlocks it (decryption). Think of a safe with one combination: anyone who knows the combination can put things in and take them out.
+
+The standard algorithm here is AES. It is very fast, fast enough to encrypt whole disks, video streams and database backups without anyone noticing, and modern processors have dedicated instructions for it.
+
+The weak point is not the algorithm; it's the key. Both sides need the same key before they can talk, and you can't just send it over the network in plain text, because anyone listening would copy it. If you have a thousand customers, you need a thousand separate keys, each delivered safely. This is the key distribution problem, and for decades it was the hard part of cryptography.
+
+## Asymmetric encryption: a public key and a private key
+
+Asymmetric encryption (also called public-key cryptography) solves the key distribution problem by splitting the key in two. You generate a key pair:
+
+- The **public key** can be shared with anyone. You can post it on your website.
+- The **private key** stays with you and is never shared.
+
+The two are mathematically linked, but knowing the public key doesn't let anyone work out the private one. What the public key locks, only the private key can unlock.
+
+A good picture is a mailbox with a slot. Anyone walking by can drop a letter through the slot (encrypt with your public key), but only you have the key that opens the box (decrypt with your private key). You never had to meet the sender or agree on a secret in advance.
+
+Common algorithms include RSA and elliptic-curve cryptography (ECC). The catch is speed: asymmetric operations are hundreds to thousands of times slower than AES, so nobody uses them to encrypt large amounts of data directly.
+
+## Using both together
+
+In practice, real systems use both kinds, each for what it does well. Asymmetric cryptography sets up the conversation; symmetric cryptography carries it.
+
+Here's roughly what happens when your browser opens an HTTPS site:
+
+1. The browser and the server use asymmetric cryptography to agree on a fresh symmetric key, without ever sending that key in the clear.
+2. From then on, all the traffic is encrypted with that symmetric key, using AES or a similar fast cipher.
+3. When the session ends, the key is thrown away. The next visit gets a new one.
+
+This is called hybrid encryption. Encrypted email, VPNs and messaging apps all follow the same pattern: the slow, clever part handles the handshake, and the fast part handles the data.
+
+## Signing and verification: proving who wrote it
+
+Encryption keeps things secret. A digital signature does something different: it proves who produced a piece of data and that nobody changed it afterward. The data itself can stay fully readable.
+
+Signatures use the same key pair, but in the opposite direction:
+
+- **Signing** uses the private key. Only the owner can do it.
+- **Verification** uses the public key. Anyone can do it.
+
+Under the hood, the signer first computes a hash of the document. A hash is a short fixed-size fingerprint: change a single comma in the document, and the fingerprint comes out completely different. The signer then runs that fingerprint through a signing operation with their private key, and the result is the signature, which travels alongside the document.
+
+The receiver recomputes the fingerprint and checks it against the signature with the signer's public key. If the check passes, two things are true: the document hasn't been modified, and whoever holds the matching private key signed it.
+
+This is how your laptop decides a software update really came from the vendor, how a browser confirms that a site's certificate was issued by a trusted authority, and how a blockchain node accepts that a transaction was authorized by the account owner.
+
+One point worth being precise about: a signature proves which *key* signed, not which *person*. Linking a public key to a real identity is a separate job, usually done with certificates issued by someone both sides trust.
+
+## Security levels: how strong is strong enough?
+
+Cryptographers describe strength in bits of security. A system with *n* bits of security takes about 2^n attempts to break by the best-known method. Each extra bit doubles the work.
+
+128 bits is today's common baseline, and it is far beyond brute force. If every computer on Earth tried keys for the age of the universe, they would still cover only a tiny fraction of the possibilities. Real breaks don't come from guessing keys; they come from bugs, stolen keys and bad configuration.
+
+Key length and security level are not the same number. Symmetric keys give roughly one bit of security per bit of key. Asymmetric keys need to be much longer, because their underlying math has shortcuts that guessing doesn't.
+
+| Algorithm | Key size | Security level | Type |
+| --- | --- | --- | --- |
+| AES-128 | 128 bits | \~128 bits | Symmetric |
+| AES-256 | 256 bits | \~256 bits | Symmetric |
+| RSA-2048 | 2048 bits | \~112 bits | Asymmetric |
+| RSA-3072 | 3072 bits | \~128 bits | Asymmetric |
+| ECC P-256 / Ed25519 | 256 bits | \~128 bits | Asymmetric |
+
+This is also why elliptic curves have largely replaced RSA in new systems: they offer the same protection with much smaller keys, meaning faster handshakes and smaller signatures.
+
+### The quantum question
+
+A large enough quantum computer would break RSA and ECC outright, not just weaken them. Symmetric ciphers fare much better: AES-256 is still considered safe. Nobody has built such a machine yet, but data recorded today could be decrypted later, so the migration has already started.
+
+NIST has published post-quantum standards, ML-KEM for key exchange and ML-DSA and SLH-DSA for signatures. Its [final transition plan (NIST IR 8547)](https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf), published in October 2026, deprecates RSA and ECC at every key size after 2030 and disallows them after 2035.
+
+## What to remember
+
+- **Symmetric** encryption uses one shared key. It's fast, but getting the key to the other side safely is the hard part.
+- **Asymmetric** encryption uses a public key anyone can have and a private key only you keep. It solves key sharing, but it's slow.
+- Real systems **combine both**: asymmetric to agree on a key, symmetric to move the data.
+- **Signatures** flip the key pair around: sign with the private key, verify with the public key. They prove who signed and that nothing changed.
+- **128 bits of security** is the usual baseline today. The next big change is the move to post-quantum algorithms, and the deadlines are already set.
+
+If you take one thing away, make it this: the algorithms rarely fail. Keys are. Where private keys are stored, who can reach them, and how they are rotated decide most of your real-world security.
