@@ -1,0 +1,50 @@
+# Making a shared key without holding a meeting
+
+Dec 11, 2024 · @EdgeQuest
+
+Some systems need a group of machines to sign things together. The idea is called threshold signing: the secret key is split into pieces, each machine holds one piece, and any large enough subset (say 19 out of 28) can produce a valid signature. A smaller group can't, and no single machine ever sees the whole key. To the outside world it looks like one ordinary signature, checked against one ordinary public key.
+
+That raises an awkward question: who creates the key? If one machine generates it and hands out the pieces, that machine knew the full secret, at least for a moment, and the whole point is lost. The answer is distributed key generation, or DKG. Every participant contributes some randomness, the pieces are built from everyone's contributions, and the full key never exists in one place.
+
+Jens Groth's 2021 paper from DFINITY, [Non-interactive distributed key generation and key resharing](https://eprint.iacr.org/2021/339.pdf), describes how to do this without participants having to talk back and forth.
+
+## Why the classic approach is awkward
+
+In a traditional DKG, each participant acts as a dealer. It makes up a secret, splits it into shares, and privately sends one share to each of the others. The catch is that only the machine that receives a share can check it. If a dealer sends you garbage, you have to raise your hand and complain. Then everyone waits to see who complains, works out who is lying, and decides whether enough honest dealers are left.
+
+That is a conversation with several rounds, and conversations are fragile on the open internet. Messages arrive late, machines go offline, and you end up picking timeouts and hoping they're right. It's also a poor fit for machines that are about to join a group but aren't members yet, so they can't easily take part in the back-and-forth.
+
+## One message per dealer
+
+Groth's change makes each dealer's contribution a single public message that checks itself. The paper calls it a dealing. It contains:
+
+- every receiver's share, each one encrypted so only that receiver can open it, and
+- a proof that the shares are consistent and correctly encrypted.
+
+The proof is a zero-knowledge proof, which means anyone can confirm the dealing is honest without learning anything about the shares inside. So there is nothing to complain about. A bad dealing fails the check for everybody at the same time and simply gets ignored. The group only has to agree on a set of dealings that passed, and then each receiver adds up the shares addressed to it. The paper leaves that agreement step to the surrounding system; on the Internet Computer, DFINITY's blockchain, the chain itself is the obvious place to record it.
+
+Since the final key is the sum of the secrets from every dealer in that agreed set, it stays unknown as long as at least one dealer was honest.
+
+## Changing the group without changing the key
+
+Groups change. Machines get replaced, new ones join, old ones leave. But the public key is what everyone outside uses to check signatures, so you don't want it to change every time the membership does.
+
+Resharing uses the same trick. Each current member sends its share to the new group in one public message with a proof. The new members combine enough of these using Lagrange interpolation, the standard math for rebuilding a value from enough points on a curve. Because that math is linear, it works directly on the shares: the new group ends up with fresh pieces of the same old secret, and nobody rebuilds the secret along the way. The new pieces don't combine with the old ones, so once the old shares are deleted they are worthless to an attacker.
+
+## Making the proofs affordable
+
+The hard part is the proof. Proving facts about encrypted data is usually expensive, and these messages must be small enough to publish and fast enough for every machine to check.
+
+The paper's main engineering idea is to encrypt each share in small chunks (the implementation uses pieces only a few bits long) with a scheme built on simple exponent arithmetic. That kind of arithmetic is easy to prove things about with short, well-known proof techniques. The cost moves to decryption: the receiver has to search for each chunk's value, but because a chunk is only a few bits, that search is cheap. And instead of proving that each chunk falls in an exact range, the dealer proves the chunks are small enough for that search to find them, which is all the receiver really needs.
+
+There is a second saving. When one dealing encrypts to many receivers, they share part of the randomness used in the encryption. The paper reports this makes the result up to about five times smaller than encrypting to each receiver separately.
+
+## Old messages stay safe
+
+Dealings are public and stick around for good. That creates a slow-burning risk: if an attacker steals a machine's decryption key a year from now, they could go back and open every share ever sent to it. Steal enough machines, and they could rebuild old signing keys.
+
+To prevent that, the encryption has forward secrecy. Time is split into epochs, and each machine moves its decryption key forward as epochs pass, in a way that can't be reversed. A key stolen today opens today's messages and later ones, but not those from earlier epochs. The paper organizes the epochs as a tree, so moving the key forward stays cheap over a long lifetime, and the machine's public key never has to change.
+
+## What it buys you
+
+The core idea fits in one line: replace a conversation with messages anyone can verify. That removes the complaint rounds and timing guesses, lets new members receive their shares before they've fully joined, and turns key generation and resharing into something a blockchain can do routinely as its nodes change. The price is heavier cryptography inside each message and some extra work on decryption, which most of the paper is spent keeping small.
