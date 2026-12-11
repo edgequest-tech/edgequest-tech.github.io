@@ -19,9 +19,9 @@ The short version: AI tools really do increase output, the code they write is ro
 | [Google DORA, State of AI-assisted Software Development](https://cloud.google.com/blog/products/ai-machine-learning/announcing-the-2025-dora-report) (2025) | Nearly 5,000 practitioners | AI adoption now improves delivery throughput, but still correlates with more delivery instability |
 | [Sonar, State of Code Developer Survey 2027](https://www.sonarsource.com/company/press-releases/sonar-releases-2027-developer-survey-report/) (Nov 2026) | 1,026 developers and engineering managers | AI writes or significantly assists 65% of committed code; 76% generate code faster than they can verify it; only 39% say AI code is always checked before commit, down from 48% a year earlier |
 
-Two details are worth pausing on. GitClear found that "moved" code, the usual fingerprint of refactoring, fell from 21% of changed lines in 2022 to under 4% in 2026. Teams are adding far more than they are reorganising. And GitClear's error-masking signal counts catch blocks and null-safe shortcuts that quietly swallow unexpected input. That is code that looks robust in a demo and hides the cause when it fails in production.
+Two details are worth pausing on. GitClear found that "moved" code, the usual fingerprint of refactoring, fell from 21% of changed lines in 2022 to under 4% in 2026. Teams are adding far more than they are reorganizing. And GitClear's error-masking signal counts catch blocks and null-safe shortcuts that quietly swallow unexpected input. That is code that looks robust in a demo and hides the cause when it fails in production.
 
-None of this says AI writes bad code. It says that when code is cheap to add, people add more of it, and the practices that keep a codebase coherent (refactoring, reuse, careful review) don't scale up automatically to match.
+None of this says AI writes bad code. It says that when code is cheap to add, people add more of it, and the practices that keep a codebase coherent (refactoring, reuse, careful review) don't automatically scale to match.
 
 ## Why battle-tested practices exist
 
@@ -33,7 +33,7 @@ Most engineering standards are scar tissue. Each one records an expensive failur
 - **Tests in CI** exist because "it worked on my machine" was never true for long.
 - **Boring, well-known designs** exist because someone else has already found their edge cases.
 
-The common thread is that these practices move knowledge out of individual heads and into shared, reusable form. A senior engineer follows them partly from understanding and partly from habit, and the habit matters: it works on a bad day.
+The common thread is that these practices move knowledge out of individual heads and into shared, reusable form. A senior engineer follows them partly out of understanding and partly from habit, and the habit matters: it works on a bad day.
 
 A language model has absorbed a lot of that knowledge, but unevenly. It has seen the secure pattern and the insecure one, often in similar numbers, and it reproduces whatever fits the prompt. It knows the standard, but it doesn't reliably follow it unless something forces it to. In practice that means the surrounding process has to supply the discipline: the linter, the test suite, the reviewer, the security scanner and the dependency policy.
 
