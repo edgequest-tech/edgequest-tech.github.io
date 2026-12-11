@@ -1,6 +1,6 @@
 # AI-Generated Code and Battle-Tested Practice: Quantity, Quality and Blind Spots
 
-Dec 9, 2026 · @Maxi
+Dec 9, 2026 · @EdgeQuest
 
 Writing code has become cheap. An engineer with a coding assistant can produce in an afternoon what used to take a week, and agents can open pull requests on their own. Owning code is a different matter. Every line still has to be reviewed, tested, secured, understood by the next person, and kept working for years.
 
