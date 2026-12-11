@@ -1,0 +1,51 @@
+# When you can't trust the machine your code runs on
+
+Dec 30, 2026 · @EdgeQuest
+
+Most security advice quietly assumes you control the computer your software runs on. For a long time that was mostly true. Today it often isn't.
+
+Your code runs on a cloud provider's servers, next to other customers' workloads, managed by people you've never met. Or it runs on a partner's hardware, in a data center in another country, maintained by a contractor. In a decentralized network, it runs on machines owned by operators whom, by design, nobody is supposed to trust.
+
+In every one of these cases, someone other than you has full control of the machine: admin rights on the host, or physical access to the box. Confidential computing is a set of hardware features built for exactly that situation.
+
+## The part encryption never covered
+
+We already encrypt data in two places. On disk, so a stolen drive is useless. On the network, so nobody can read it in transit.
+
+The gap is the moment the data is actually being used. To work with something, the processor needs it in plain form, sitting in memory. Whoever controls the machine can read that memory. The hypervisor can look inside a virtual machine; an admin can take a memory dump; someone with physical access can attach a debugger. Database passwords, private keys, customer records: all readable while the program runs.
+
+Until recently, the only answer was a contract. You trusted the provider's policies, staff, and audits. Most of the time that's fine. Sometimes it isn't enough: regulated data, keys that control money, or a setup where the operator is precisely the party you need protection from.
+
+## Sealing the machine from its owner
+
+Recent server processors from AMD (SEV-SNP) and Intel (TDX) can run a virtual machine whose memory is encrypted with a key held inside the processor itself. The key never leaves the chip. The hypervisor can't get it, the host operating system can't get it, and neither can the person with admin rights on the host.
+
+The host still does its normal job. It starts the VM and gives it CPU time, network, and disk. But when it looks at the VM's memory, all it sees is noise. The processor also stops the host from quietly swapping or replaying pieces of that memory behind the VM's back, a trick that worked against earlier versions of this technology.
+
+Put simply: the machine owner still decides whether your workload runs, but can no longer see inside it. The circle of trust shrinks from the whole data center down to the chip.
+
+## Proof instead of promises
+
+Encrypted memory raises an obvious question. If nobody can see inside the machine, how do you know it's running your code, and not a modified copy that leaks everything?
+
+That's what attestation is for. When the protected VM starts, the processor takes a fingerprint of what was loaded: the firmware and the software it boots. On request, the chip produces a report containing that fingerprint, signed with a key that traces back to the chip manufacturer. Anyone can check the signature and compare the fingerprint with the one they expect.
+
+This changes how secrets reach your software. Instead of baking a key into the image or handing it to the operator, you keep it in a separate key service. The VM boots, presents its signed report, and the service releases the key only if the report matches a build you approved. A tampered image has a different fingerprint and gets nothing. The operator can still run the machine; they just can't talk it into giving up your secrets.
+
+Before, trust was a promise from whoever ran the server. Now it's a check you can run yourself.
+
+## What it doesn't solve
+
+None of this is magic, and the limits matter before you plan around them.
+
+- **You still trust the chip maker.** The whole chain ends at AMD's or Intel's keys and firmware. Flaws in these features have been found before and will be again. Vendors fix them with firmware updates, and the attestation report includes the firmware version, so you can refuse machines that haven't been patched.
+- **Your own bugs are still yours.** If the application has a vulnerability, an attacker gets in the usual way. The protection is against the host, not against bad software inside the VM.
+- **The host can still pull the plug.** It can stop the VM, slow it down or cut its network. Confidential computing protects what's inside; it doesn't promise it keeps running.
+- **Some leaks remain.** In specific cases, timing and memory access patterns can still reveal information to a determined observer.
+- **It isn't free.** Encryption and the extra checks add overhead. It's usually small for compute-heavy work and more noticeable for workloads that move a lot of data over disk and network. Operations get heavier too: reproducible image builds, tracking approved fingerprints, and running the key service.
+
+## Where it fits
+
+Confidential computing earns its place when the question "who can see this while it runs?" has an uncomfortable answer. Health or financial data processed on shared cloud. Signing keys for a system that moves value. Nodes of a network running on machines owned by parties that don't fully trust each other. Two companies computing on combined data that neither wants the other to see.
+
+If your honest answer today is "the provider can, but we have a contract," and that's acceptable for what you do, you may not need any of this. If it isn't acceptable, the hardware to change the answer is already in current server processors, and the major cloud providers offer it as an option.
